@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vehicle Repair Tracker</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="search-hero">
+      <h1>Vehicle Repair Tracker</h1>
+      <p class="subtitle muted">Enter 4-digit vehicle number to find or create a record.</p>
+      {% if error %}
+      <div class="error">{{ error }}</div>
+      {% endif %}
+      <div class="card">
+        <form method="post" action="/search">
+          <div class="form-group">
+            <label for="vehicleNumber">Vehicle Number</label>
+            <input type="text" id="vehicleNumber" name="vehicleNumber" placeholder="e.g. 1234" value="{{ vehicleNumber }}" maxlength="10" autofocus>
+          </div>
+          <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

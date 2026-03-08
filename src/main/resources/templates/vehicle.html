@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vehicle {{ vehicle.vehicleNumber }}</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="nav no-print">
+      <a href="/search">← Search</a>
+    </div>
+    <h1>Vehicle {{ vehicle.vehicleNumber }}</h1>
+    <div class="card">
+      <p><strong>Customer:</strong> {{ vehicle.customerName }}</p>
+      {% if vehicle.phone %}
+      <p><strong>Phone:</strong> {{ vehicle.phone }}</p>
+      {% endif %}
+      {% if vehicle.permanentNotes %}
+      <p><strong>Notes:</strong> {{ vehicle.permanentNotes }}</p>
+      {% endif %}
+      <p class="no-print" style="margin-bottom:0;"><a href="/vehicle/{{ vehicle.vehicleNumber }}/new-repair" class="btn btn-primary">+ New Repair</a></p>
+    </div>
+    <h2>Repair History</h2>
+    {% if vehicle.repairs is empty %}
+    <p class="muted">No repairs yet.</p>
+    {% else %}
+    <ul class="repair-list card">
+      {% for repair in vehicle.repairs %}
+      <li>
+        <span>
+          <a href="/vehicle/{{ vehicle.vehicleNumber }}/repair/{{ repair.sheetName }}">{{ repair.repairDateFormatted }}</a>
+          {% if repair.jobLocked %}<span class="badge badge-locked">Locked</span>{% else %}<span class="badge badge-open">Open</span>{% endif %}
+        </span>
+        <span>
+          <a href="/vehicle/{{ vehicle.vehicleNumber }}/receipt/{{ repair.sheetName }}" class="btn btn-secondary btn-sm" target="_blank">Receipt</a>
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Receipt {{ repair.repairDateFormatted }}</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .receipt { max-width: 420px; margin: 0 auto; padding: 1.5rem; }
+    .receipt h2 { text-align: center; margin-bottom: 0.75rem; font-size: 1.5rem; }
+    .receipt .line { border-bottom: 1px dashed var(--border); padding: 0.3rem 0; }
+    .receipt-total { font-size: 1.25rem; font-weight: 700; margin-top: 0.75rem; }
+  </style>
+</head>
+<body>
+  <div class="receipt">
+    <h2>Repair Receipt</h2>
+    <div class="line"><strong>Date:</strong> {{ repair.repairDateFormatted }} {{ repair.repairTimeFormatted }}</div>
+    <div class="line"><strong>Vehicle:</strong> {{ vehicle.vehicleNumber }}</div>
+    <div class="line"><strong>Customer:</strong> {{ vehicle.customerName }}</div>
+    {% if repair.referredMechanicName %}
+    <div class="line"><strong>Mechanic:</strong> {{ repair.referredMechanicName }}</div>
+    {% endif %}
+    <table style="width:100%; margin-top:0.5rem;">
+      <thead>
+        <tr><th style="text-align:left;">Part</th><th style="text-align:right;">Price</th><th style="text-align:center;">Qty</th><th style="text-align:right;">Total</th></tr>
+      </thead>
+      <tbody>
+        {% for part in repair.parts %}
+        <tr>
+          <td>{{ part.partName }}</td>
+          <td style="text-align:right;">{{ part.unitPrice }}</td>
+          <td style="text-align:center;">{{ part.quantity }}</td>
+          <td style="text-align:right;">{{ part.lineTotal }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="receipt-total">Total: {{ repair.grandTotal }}</div>
+    <div class="receipt-notes"><strong>Notes:</strong> {{ repair.repairNotes|default('—') }}</div>
+    <p class="no-print" style="margin-top:1rem;"><button onclick="window.print()" class="btn btn-primary">Print</button> <a href="/vehicle/{{ vehicle.vehicleNumber }}" class="btn btn-secondary">Back</a></p>
+  </div>
+</body>
+</html>
