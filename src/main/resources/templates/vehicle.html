@@ -3,43 +3,92 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vehicle {{ vehicle.vehicleNumber }}</title>
+  <title>Vehicle {{ vehicle.vehicleNumber }} — AutoRepair POS</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+  <header class="topbar no-print">
+    <a href="/search" class="topbar-brand">
+      <div class="brand-icon">🔧</div>
+      AutoRepair POS
+    </a>
+    <nav class="topbar-nav">
+      <a href="/search">Search</a>
+    </nav>
+  </header>
+
   <div class="container">
     <div class="nav no-print">
       <a href="/search">← Search</a>
     </div>
-    <h1>Vehicle {{ vehicle.vehicleNumber }}</h1>
-    <div class="card">
-      <p><strong>Customer:</strong> {{ vehicle.customerName }}</p>
-      {% if vehicle.phone %}
-      <p><strong>Phone:</strong> {{ vehicle.phone }}</p>
-      {% endif %}
-      {% if vehicle.permanentNotes %}
-      <p><strong>Notes:</strong> {{ vehicle.permanentNotes }}</p>
-      {% endif %}
-      <p class="no-print" style="margin-bottom:0;"><a href="/vehicle/{{ vehicle.vehicleNumber }}/new-repair" class="btn btn-primary">+ New Repair</a></p>
+
+    <!-- Vehicle Header -->
+    <div class="vehicle-header">
+      <div>
+        <div class="vehicle-id">
+          <span>🚗</span> Vehicle #{{ vehicle.vehicleNumber }}
+        </div>
+        <div class="vehicle-name">{{ vehicle.customerName }}</div>
+        <div class="vehicle-meta">
+          {% if vehicle.phone %}
+          <div class="vehicle-meta-item">📞 {{ vehicle.phone }}</div>
+          {% endif %}
+          {% if vehicle.permanentNotes %}
+          <div class="vehicle-meta-item" title="{{ vehicle.permanentNotes }}">📝 {{ vehicle.permanentNotes }}</div>
+          {% endif %}
+        </div>
+      </div>
+      <div class="no-print" style="display:flex; gap:0.5rem; align-items:flex-start; flex-wrap:wrap;">
+        <a href="/vehicle/{{ vehicle.vehicleNumber }}/new-repair" class="btn btn-primary">+ New Repair</a>
+      </div>
     </div>
-    <h2>Repair History</h2>
-    {% if vehicle.repairs is empty %}
-    <p class="muted">No repairs yet.</p>
-    {% else %}
-    <ul class="repair-list card">
-      {% for repair in vehicle.repairs %}
-      <li>
-        <span>
-          <a href="/vehicle/{{ vehicle.vehicleNumber }}/repair/{{ repair.sheetName }}">{{ repair.repairDateFormatted }}</a>
-          {% if repair.jobLocked %}<span class="badge badge-locked">Locked</span>{% else %}<span class="badge badge-open">Open</span>{% endif %}
-        </span>
-        <span>
-          <a href="/vehicle/{{ vehicle.vehicleNumber }}/receipt/{{ repair.sheetName }}" class="btn btn-secondary btn-sm" target="_blank">Receipt</a>
-        </span>
-      </li>
-      {% endfor %}
-    </ul>
-    {% endif %}
+
+    <!-- Repair History -->
+    <div class="card mb-0">
+      <div class="card-header">
+        <h3>Repair History</h3>
+        <span class="badge badge-info">{{ vehicle.repairs | length }} record(s)</span>
+      </div>
+
+      {% if vehicle.repairs is empty %}
+      <div class="empty-state">
+        <div class="empty-icon">🛠</div>
+        <p>No repairs on record yet.</p>
+        <div class="empty-action">
+          <a href="/vehicle/{{ vehicle.vehicleNumber }}/new-repair" class="btn btn-primary">Create First Repair</a>
+        </div>
+      </div>
+      {% else %}
+      <ul class="repair-list">
+        {% for repair in vehicle.repairs %}
+        <li>
+          <div>
+            <div>
+              <a href="/vehicle/{{ vehicle.vehicleNumber }}/repair/{{ repair.sheetName }}">
+                📅 {{ repair.repairDateFormatted }}
+              </a>
+              &nbsp;
+              {% if repair.jobLocked %}
+              <span class="badge badge-locked">🔒 Locked</span>
+              {% else %}
+              <span class="badge badge-open">✅ Open</span>
+              {% endif %}
+            </div>
+            {% if repair.referredMechanicName %}
+            <div class="repair-meta">Mechanic: {{ repair.referredMechanicName }}</div>
+            {% endif %}
+          </div>
+          <div class="repair-actions">
+            <a href="/vehicle/{{ vehicle.vehicleNumber }}/receipt/{{ repair.sheetName }}"
+               class="btn btn-secondary btn-sm no-print" target="_blank">🧾 Receipt</a>
+            <a href="/vehicle/{{ vehicle.vehicleNumber }}/repair/{{ repair.sheetName }}"
+               class="btn btn-ghost btn-sm no-print">Edit</a>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
   </div>
 </body>
 </html>

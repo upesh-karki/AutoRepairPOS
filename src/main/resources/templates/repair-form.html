@@ -3,176 +3,296 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if repair.sheetName %}Edit{% else %}New{% endif %} Repair</title>
+  <title>{% if repair.sheetName %}Edit Repair{% else %}New Repair{% endif %} — AutoRepair POS</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+  <header class="topbar no-print">
+    <a href="/search" class="topbar-brand">
+      <div class="brand-icon">🔧</div>
+      AutoRepair POS
+    </a>
+    <nav class="topbar-nav">
+      <a href="/search">Search</a>
+      <a href="/vehicle/{{ vehicle.vehicleNumber }}">Vehicle #{{ vehicle.vehicleNumber }}</a>
+    </nav>
+  </header>
+
   <div class="container">
-    <div class="nav">
+    <div class="nav no-print">
       <a href="/vehicle/{{ vehicle.vehicleNumber }}">← Vehicle {{ vehicle.vehicleNumber }}</a>
     </div>
-    <h1>{% if repair.sheetName %}Edit Repair{% else %}New Repair{% endif %}</h1>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+      <div>
+        <h1 style="margin-bottom:0.2rem;">{% if repair.sheetName %}Edit Repair{% else %}New Repair{% endif %}</h1>
+        <p class="muted" style="margin:0;">{{ vehicle.customerName }} &mdash; Vehicle #{{ vehicle.vehicleNumber }}</p>
+      </div>
+      {% if repair.sheetName %}
+      <a href="/vehicle/{{ vehicle.vehicleNumber }}/receipt/{{ repair.sheetName }}"
+         class="btn btn-secondary no-print" target="_blank">🧾 View Receipt</a>
+      {% endif %}
+    </div>
+
     {% if error %}
-    <div class="error">{{ error }}</div>
+    <div class="error">⚠ {{ error }}</div>
     {% endif %}
-    <form method="post" action="{% if repair.sheetName %}/vehicle/{{ vehicle.vehicleNumber }}/repair/{{ repair.sheetName }}{% else %}/vehicle/{{ vehicle.vehicleNumber }}/new-repair{% endif %}" id="repairForm" {% if repair.jobLocked and repair.sheetName %}data-locked="true"{% endif %}>
+
+    <form method="post"
+          action="{% if repair.sheetName %}/vehicle/{{ vehicle.vehicleNumber }}/repair/{{ repair.sheetName }}{% else %}/vehicle/{{ vehicle.vehicleNumber }}/new-repair{% endif %}"
+          id="repairForm"
+          {% if repair.jobLocked and repair.sheetName %}data-locked="true"{% endif %}>
+
+      <!-- ── Core Info ── -->
       <div class="card">
+        <div class="card-header"><h3>Job Details</h3></div>
         <div class="form-row">
           <div class="form-group">
             <label for="repairDate">Repair Date</label>
-            <input type="date" id="repairDate" name="repairDate" value="{% if repair.repairDateFormatted %}{{ repair.repairDateFormatted }}{% else %}{{ today }}{% endif %}">
+            <input type="date" id="repairDate" name="repairDate"
+                   value="{% if repair.repairDateFormatted %}{{ repair.repairDateFormatted }}{% else %}{{ today }}{% endif %}">
           </div>
           <div class="form-group">
             <label for="repairTime">Time</label>
-            <input type="time" id="repairTime" name="repairTime" value="{{ repair.repairTimeFormatted }}">
+            <input type="time" id="repairTime" name="repairTime"
+                   value="{{ repair.repairTimeFormatted }}">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Vehicle Number</label>
+            <input type="text" name="vehicleNumber" value="{{ vehicle.vehicleNumber }}" readonly>
+          </div>
+          <div class="form-group">
+            <label>Customer Name</label>
+            <input type="text" name="customerName" value="{{ vehicle.customerName }}" readonly>
           </div>
         </div>
         <div class="form-group">
-          <label>Vehicle Number</label>
-          <input type="text" name="vehicleNumber" value="{{ vehicle.vehicleNumber }}" readonly>
-        </div>
-        <div class="form-group">
-          <label>Customer Name</label>
-          <input type="text" name="customerName" value="{{ vehicle.customerName }}" readonly>
-        </div>
-        <div class="form-group">
           <label for="referredMechanicName">Referred Mechanic</label>
-          <input type="text" id="referredMechanicName" name="referredMechanicName" value="{{ repair.referredMechanicName }}">
+          <input type="text" id="referredMechanicName" name="referredMechanicName"
+                 value="{{ repair.referredMechanicName }}" placeholder="Mechanic name (optional)">
         </div>
+
+        {% if repair.sheetName and repair.jobLocked %}
+        <div class="unlock-box card card-highlight" style="margin-bottom:0;">
+          <p>🔒 This repair is <strong>locked</strong>. Unlock to make changes.</p>
+          <a href="/vehicle/{{ vehicle.vehicleNumber }}/repair/{{ repair.sheetName }}/unlock"
+             class="btn btn-primary">Unlock to Modify</a>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- ── Parts ── -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Parts &amp; Labour</h3>
+          <button type="button" class="btn btn-secondary btn-sm no-print" id="addPart">+ Add Part</button>
+        </div>
+        <div class="parts-table-wrap">
+          <table class="parts-table">
+            <thead>
+              <tr>
+                <th>Part / Description</th>
+                <th>Unit Price</th>
+                <th>Qty</th>
+                <th>Line Total</th>
+                <th class="no-print"></th>
+              </tr>
+            </thead>
+            <tbody id="partsBody">
+              {% for part in repair.parts %}
+              <tr>
+                <td><input type="text" name="partName" value="{{ part.partName }}" placeholder="Part name"></td>
+                <td><input type="text" name="unitPrice" class="unit-price" value="{{ part.unitPrice }}" placeholder="0.00"></td>
+                <td><input type="number" name="quantity" class="qty" min="0" value="{{ part.quantity }}"></td>
+                <td class="line-total" style="font-weight:500; color:var(--text-muted);">{{ part.lineTotal }}</td>
+                <td class="no-print"><button type="button" class="btn btn-ghost btn-icon remove-part" title="Remove">✕</button></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="totals-section">
+          <div class="totals-row">
+            <span class="label">Subtotal</span>
+            <span class="value" id="partsSubtotal">{{ repair.partsSubtotal }}</span>
+          </div>
+          <div class="totals-row" id="discountRow">
+            <span class="label">Discount</span>
+            <span class="value" id="discountDisplay">—</span>
+          </div>
+          <div class="totals-row grand">
+            <span class="label">Grand Total</span>
+            <span class="value" id="grandTotal">{{ repair.grandTotal }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Discount & Payment ── -->
+      <div class="card">
+        <div class="card-header"><h3>Discount &amp; Payment</h3></div>
         <div class="form-row">
           <div class="form-group">
             <label for="discountType">Discount Type</label>
             <select id="discountType" name="discountType">
-              <option value="flat" {% if repair.discountType == 'flat' %}selected{% endif %}>Flat</option>
-              <option value="percent" {% if repair.discountType == 'percent' %}selected{% endif %}>Percent</option>
+              <option value="flat"    {% if repair.discountType == 'flat' %}selected{% endif %}>Flat ($)</option>
+              <option value="percent" {% if repair.discountType == 'percent' %}selected{% endif %}>Percent (%)</option>
             </select>
           </div>
           <div class="form-group">
             <label for="discountValue">Discount Value</label>
-            <input type="text" id="discountValue" name="discountValue" value="{{ repair.discountValue }}" placeholder="0">
+            <input type="text" id="discountValue" name="discountValue"
+                   value="{{ repair.discountValue }}" placeholder="0">
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
             <label for="amountPaid">Amount Paid</label>
-            <input type="text" id="amountPaid" name="amountPaid" value="{{ repair.amountPaid }}">
+            <input type="text" id="amountPaid" name="amountPaid"
+                   value="{{ repair.amountPaid }}" placeholder="0.00">
           </div>
           <div class="form-group">
             <label for="amountOwed">Amount Owed</label>
-            <input type="text" id="amountOwed" name="amountOwed" value="{{ repair.amountOwed }}">
+            <input type="text" id="amountOwed" name="amountOwed"
+                   value="{{ repair.amountOwed }}" placeholder="0.00">
           </div>
         </div>
-        {% if repair.sheetName and repair.jobLocked %}
-        <div class="unlock-box card card-highlight">
-          <p class="mb-0">This repair is locked. To modify contents, click below to unlock.</p>
-          <a href="/vehicle/{{ vehicle.vehicleNumber }}/repair/{{ repair.sheetName }}/unlock" class="btn btn-primary">Unlock to modify</a>
-        </div>
-        {% endif %}
+        <!-- Payment status indicator -->
+        <div id="paymentStatus" style="margin-top:0.25rem;"></div>
       </div>
 
+      <!-- ── Notes ── -->
       <div class="card">
-        <h3>Parts</h3>
-        <table class="parts-table">
-          <thead>
-            <tr>
-              <th>Part Name</th>
-              <th>Unit Price</th>
-              <th>Qty</th>
-              <th>Line Total</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="partsBody">
-            {% for part in repair.parts %}
-            <tr>
-              <td><input type="text" name="partName" value="{{ part.partName }}"></td>
-              <td><input type="text" name="unitPrice" class="unit-price" value="{{ part.unitPrice }}"></td>
-              <td><input type="number" name="quantity" class="qty" min="0" value="{{ part.quantity }}"></td>
-              <td class="line-total">{{ part.lineTotal }}</td>
-              <td><button type="button" class="btn btn-secondary btn-sm remove-part">Remove</button></td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        <button type="button" class="btn btn-secondary btn-sm" id="addPart">+ Add Part</button>
-        <p><strong>Subtotal:</strong> <span id="partsSubtotal">{{ repair.partsSubtotal }}</strong></p>
-        <p><strong>Grand Total:</strong> <span id="grandTotal">{{ repair.grandTotal }}</span></p>
-      </div>
-
-      <div class="card">
-        <div class="form-group">
-          <label for="repairNotes">Repair Notes</label>
-          <textarea id="repairNotes" name="repairNotes" rows="4">{{ repair.repairNotes }}</textarea>
+        <div class="card-header"><h3>Repair Notes</h3></div>
+        <div class="form-group" style="margin-bottom:0;">
+          <textarea id="repairNotes" name="repairNotes" rows="4"
+                    placeholder="Describe what was done, any observations, parts ordered, etc.">{{ repair.repairNotes }}</textarea>
         </div>
       </div>
 
       {% if not repair.jobLocked or not repair.sheetName %}
-      <button type="submit" class="btn btn-primary btn-save">Save Repair</button>
-      <p class="form-hint">Saving will lock this repair. Use “Unlock to modify” above to edit again after saving.</p>
+      <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+        <button type="submit" class="btn btn-primary btn-lg btn-save">💾 Save &amp; Lock Repair</button>
+        <a href="/vehicle/{{ vehicle.vehicleNumber }}" class="btn btn-secondary no-print">Cancel</a>
+      </div>
+      <p class="form-hint" style="margin-top:0.5rem;">Saving will lock this repair. Use "Unlock to Modify" to edit it afterward.</p>
       {% endif %}
     </form>
   </div>
+
   <script>
-    (function() {
-      var form = document.getElementById('repairForm');
-      if (form && form.getAttribute('data-locked') === 'true') {
-        form.querySelectorAll('input, textarea, select').forEach(function(el) {
-          el.setAttribute('readonly', 'readonly');
-          el.style.pointerEvents = 'none';
-          if (el.tagName === 'SELECT') el.style.opacity = '0.8';
-        });
-        form.querySelectorAll('button[type="button"]').forEach(function(b) { b.style.display = 'none'; });
-      }
-    })();
-    (function() {
-      var tbody = document.getElementById('partsBody');
-      var addBtn = document.getElementById('addPart');
-      function addPartRow(name, price, qty, total) {
-        var tr = document.createElement('tr');
-        tr.innerHTML = '<td><input type="text" name="partName" value="' + (name || '') + '"></td>' +
-          '<td><input type="text" name="unitPrice" class="unit-price" value="' + (price || '0') + '"></td>' +
-          '<td><input type="number" name="quantity" class="qty" min="0" value="' + (qty || '0') + '"></td>' +
-          '<td class="line-total">' + (total || '0') + '</td>' +
-          '<td><button type="button" class="btn btn-secondary btn-sm remove-part">Remove</button></td>';
-        tbody.appendChild(tr);
-        tr.querySelector('.remove-part').onclick = function() { tr.remove(); recalc(); };
-        tr.querySelectorAll('input').forEach(function(inp) {
-          inp.addEventListener('input', recalc);
-          inp.addEventListener('change', recalc);
-        });
-        recalc();
-      }
-      addBtn.onclick = function() { addPartRow('', '0', '0', '0'); };
-      tbody.addEventListener('click', function(e) {
-        if (e.target.classList.contains('remove-part')) {
-          e.target.closest('tr').remove();
-          recalc();
-        }
+  (function () {
+    // Lock all inputs if the job is locked
+    var form = document.getElementById('repairForm');
+    if (form && form.getAttribute('data-locked') === 'true') {
+      form.querySelectorAll('input, textarea, select').forEach(function (el) {
+        el.setAttribute('readonly', 'readonly');
+        el.style.pointerEvents = 'none';
+        if (el.tagName === 'SELECT') el.style.opacity = '0.6';
       });
-      function recalc() {
-        var subtotal = 0;
-        tbody.querySelectorAll('tr').forEach(function(tr) {
-          var price = parseFloat(tr.querySelector('.unit-price').value) || 0;
-          var qty = parseInt(tr.querySelector('.qty').value, 10) || 0;
-          var line = price * qty;
-          tr.querySelector('.line-total').textContent = line.toFixed(2);
-          subtotal += line;
-        });
-        var discountType = (document.getElementById('discountType') && document.getElementById('discountType').value) || 'flat';
-        var discountVal = parseFloat(document.getElementById('discountValue') && document.getElementById('discountValue').value) || 0;
-        var grand = discountType === 'percent' ? Math.max(0, subtotal * (1 - discountVal / 100)) : Math.max(0, subtotal - discountVal);
-        document.getElementById('partsSubtotal').textContent = subtotal.toFixed(2);
-        document.getElementById('grandTotal').textContent = grand.toFixed(2);
-      }
-      tbody.querySelectorAll('input').forEach(function(inp) {
+      form.querySelectorAll('button[type="button"]').forEach(function (b) { b.style.display = 'none'; });
+    }
+
+    // ── Parts CRUD ──
+    var tbody = document.getElementById('partsBody');
+    var addBtn = document.getElementById('addPart');
+
+    function makeRow(name, price, qty, total) {
+      var tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td><input type="text" name="partName" value="' + (name||'') + '" placeholder="Part name"></td>' +
+        '<td><input type="text" name="unitPrice" class="unit-price" value="' + (price||'0') + '" placeholder="0.00"></td>' +
+        '<td><input type="number" name="quantity" class="qty" min="0" value="' + (qty||'1') + '"></td>' +
+        '<td class="line-total" style="font-weight:500; color:var(--text-muted);">' + (total||'0.00') + '</td>' +
+        '<td class="no-print"><button type="button" class="btn btn-ghost btn-icon remove-part" title="Remove">✕</button></td>';
+      tr.querySelector('.remove-part').onclick = function () { tr.remove(); recalc(); };
+      tr.querySelectorAll('input').forEach(function (inp) {
         inp.addEventListener('input', recalc);
         inp.addEventListener('change', recalc);
       });
-      var discountType = document.getElementById('discountType');
-      var discountValue = document.getElementById('discountValue');
-      if (discountType) discountType.addEventListener('change', recalc);
-      if (discountValue) discountValue.addEventListener('input', recalc);
-    })();
+      return tr;
+    }
+
+    if (addBtn) addBtn.onclick = function () { tbody.appendChild(makeRow()); recalc(); };
+
+    tbody.addEventListener('click', function (e) {
+      if (e.target.classList.contains('remove-part') || e.target.closest('.remove-part')) {
+        e.target.closest('tr').remove(); recalc();
+      }
+    });
+
+    // ── Recalculate totals ──
+    function recalc() {
+      var subtotal = 0;
+      tbody.querySelectorAll('tr').forEach(function (tr) {
+        var price = parseFloat(tr.querySelector('.unit-price').value) || 0;
+        var qty   = parseInt(tr.querySelector('.qty').value, 10) || 0;
+        var line  = price * qty;
+        tr.querySelector('.line-total').textContent = line.toFixed(2);
+        subtotal += line;
+      });
+
+      var discountTypeEl = document.getElementById('discountType');
+      var discountValEl  = document.getElementById('discountValue');
+      var discountType   = discountTypeEl ? discountTypeEl.value : 'flat';
+      var discountVal    = parseFloat(discountValEl ? discountValEl.value : 0) || 0;
+
+      var discountAmt = discountType === 'percent'
+        ? subtotal * (discountVal / 100)
+        : discountVal;
+      discountAmt = Math.min(discountAmt, subtotal);
+
+      var grand = Math.max(0, subtotal - discountAmt);
+
+      document.getElementById('partsSubtotal').textContent = subtotal.toFixed(2);
+      document.getElementById('grandTotal').textContent    = grand.toFixed(2);
+
+      var discDisp = document.getElementById('discountDisplay');
+      if (discDisp) {
+        discDisp.textContent = discountAmt > 0
+          ? '−' + discountAmt.toFixed(2) + (discountType === 'percent' ? ' (' + discountVal + '%)' : '')
+          : '—';
+      }
+
+      updatePaymentStatus(grand);
+    }
+
+    // ── Payment status indicator ──
+    function updatePaymentStatus(grand) {
+      var paidEl = document.getElementById('amountPaid');
+      var owedEl = document.getElementById('amountOwed');
+      var statusEl = document.getElementById('paymentStatus');
+      if (!statusEl || !paidEl) return;
+
+      var paid = parseFloat(paidEl.value) || 0;
+      var owed = parseFloat(owedEl ? owedEl.value : 0) || 0;
+      var balance = grand - paid;
+
+      var html = '';
+      if (paid >= grand && grand > 0) {
+        html = '<div class="payment-status payment-paid">✅ Fully Paid</div>';
+      } else if (paid > 0 && paid < grand) {
+        html = '<div class="payment-status payment-partial">⚠ Partial Payment — $' + balance.toFixed(2) + ' remaining</div>';
+      } else if (owed > 0) {
+        html = '<div class="payment-status payment-owed">💰 Amount Owed: $' + owed.toFixed(2) + '</div>';
+      }
+      statusEl.innerHTML = html;
+    }
+
+    // Attach listeners
+    tbody.querySelectorAll('input').forEach(function (inp) {
+      inp.addEventListener('input', recalc);
+      inp.addEventListener('change', recalc);
+    });
+    ['discountType', 'discountValue', 'amountPaid', 'amountOwed'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) { el.addEventListener('change', recalc); el.addEventListener('input', recalc); }
+    });
+
+    recalc();
+  })();
   </script>
 </body>
 </html>
