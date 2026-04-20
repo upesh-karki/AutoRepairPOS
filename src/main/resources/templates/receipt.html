@@ -3,42 +3,104 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Receipt {{ repair.repairDateFormatted }}</title>
+  <title>Receipt — Vehicle {{ vehicle.vehicleNumber }} — AutoRepair POS</title>
   <link rel="stylesheet" href="/style.css">
-  <style>
-    .receipt { max-width: 420px; margin: 0 auto; padding: 1.5rem; }
-    .receipt h2 { text-align: center; margin-bottom: 0.75rem; font-size: 1.5rem; }
-    .receipt .line { border-bottom: 1px dashed var(--border); padding: 0.3rem 0; }
-    .receipt-total { font-size: 1.25rem; font-weight: 700; margin-top: 0.75rem; }
-  </style>
 </head>
 <body>
-  <div class="receipt">
-    <h2>Repair Receipt</h2>
-    <div class="line"><strong>Date:</strong> {{ repair.repairDateFormatted }} {{ repair.repairTimeFormatted }}</div>
-    <div class="line"><strong>Vehicle:</strong> {{ vehicle.vehicleNumber }}</div>
-    <div class="line"><strong>Customer:</strong> {{ vehicle.customerName }}</div>
-    {% if repair.referredMechanicName %}
-    <div class="line"><strong>Mechanic:</strong> {{ repair.referredMechanicName }}</div>
-    {% endif %}
-    <table style="width:100%; margin-top:0.5rem;">
-      <thead>
-        <tr><th style="text-align:left;">Part</th><th style="text-align:right;">Price</th><th style="text-align:center;">Qty</th><th style="text-align:right;">Total</th></tr>
-      </thead>
-      <tbody>
-        {% for part in repair.parts %}
-        <tr>
-          <td>{{ part.partName }}</td>
-          <td style="text-align:right;">{{ part.unitPrice }}</td>
-          <td style="text-align:center;">{{ part.quantity }}</td>
-          <td style="text-align:right;">{{ part.lineTotal }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    <div class="receipt-total">Total: {{ repair.grandTotal }}</div>
-    <div class="receipt-notes"><strong>Notes:</strong> {{ repair.repairNotes|default('—') }}</div>
-    <p class="no-print" style="margin-top:1rem;"><button onclick="window.print()" class="btn btn-primary">Print</button> <a href="/vehicle/{{ vehicle.vehicleNumber }}" class="btn btn-secondary">Back</a></p>
+  <div class="container">
+    <div class="no-print" style="display:flex; gap:0.75rem; margin-bottom:1.5rem; align-items:center;">
+      <a href="/vehicle/{{ vehicle.vehicleNumber }}" class="btn btn-secondary">← Back</a>
+      <button onclick="window.print()" class="btn btn-primary">🖨 Print Receipt</button>
+    </div>
+
+    <div class="card receipt">
+      <!-- Header -->
+      <div class="receipt-header">
+        <div class="receipt-subtitle" style="font-size:1rem; margin-bottom:0.2rem; color:var(--text-muted);">REPAIR RECEIPT</div>
+        <div class="shop-name">AutoRepair POS</div>
+        <div class="receipt-subtitle">Generated {{ repair.repairDateFormatted }} {{ repair.repairTimeFormatted }}</div>
+      </div>
+
+      <hr class="divider">
+
+      <!-- Customer Info -->
+      <div class="line"><strong>Date</strong> <span>{{ repair.repairDateFormatted }}{% if repair.repairTimeFormatted %} at {{ repair.repairTimeFormatted }}{% endif %}</span></div>
+      <div class="line"><strong>Vehicle #</strong> <span>{{ vehicle.vehicleNumber }}</span></div>
+      <div class="line"><strong>Customer</strong> <span>{{ vehicle.customerName }}</span></div>
+      {% if vehicle.phone %}
+      <div class="line"><strong>Phone</strong> <span>{{ vehicle.phone }}</span></div>
+      {% endif %}
+      {% if repair.referredMechanicName %}
+      <div class="line"><strong>Mechanic</strong> <span>{{ repair.referredMechanicName }}</span></div>
+      {% endif %}
+
+      <hr class="divider">
+
+      <!-- Parts Table -->
+      <table style="width:100%; margin-bottom:0.5rem;">
+        <thead>
+          <tr>
+            <th style="text-align:left; padding-left:0;">Part / Description</th>
+            <th style="text-align:right;">Price</th>
+            <th style="text-align:center;">Qty</th>
+            <th style="text-align:right; padding-right:0;">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for part in repair.parts %}
+          <tr>
+            <td style="padding-left:0;">{{ part.partName }}</td>
+            <td style="text-align:right;">${{ part.unitPrice }}</td>
+            <td style="text-align:center;">{{ part.quantity }}</td>
+            <td style="text-align:right; padding-right:0;">${{ part.lineTotal }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <hr class="divider">
+
+      <!-- Totals -->
+      <div style="display:flex; flex-direction:column; gap:0.25rem; align-items:flex-end;">
+        <div style="display:flex; justify-content:space-between; width:220px; font-size:0.9rem; color:var(--text-muted);">
+          <span>Subtotal</span><span>${{ repair.partsSubtotal }}</span>
+        </div>
+        {% if repair.discountValue and repair.discountValue != '0' %}
+        <div style="display:flex; justify-content:space-between; width:220px; font-size:0.9rem; color:var(--warning);">
+          <span>Discount ({{ repair.discountType }})</span><span>−{{ repair.discountValue }}</span>
+        </div>
+        {% endif %}
+      </div>
+      <div class="receipt-total">
+        <span>TOTAL</span>
+        <span>${{ repair.grandTotal }}</span>
+      </div>
+
+      {% if repair.amountPaid %}
+      <div style="display:flex; flex-direction:column; gap:0.2rem; align-items:flex-end; margin-top:0.25rem;">
+        <div style="display:flex; justify-content:space-between; width:220px; font-size:0.9rem; color:var(--success);">
+          <span>Amount Paid</span><span>${{ repair.amountPaid }}</span>
+        </div>
+        {% if repair.amountOwed %}
+        <div style="display:flex; justify-content:space-between; width:220px; font-size:0.9rem; color:var(--danger);">
+          <span>Amount Owed</span><span>${{ repair.amountOwed }}</span>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Notes -->
+      {% if repair.repairNotes %}
+      <div class="receipt-notes">
+        <strong>Notes:</strong><br>
+        {{ repair.repairNotes }}
+      </div>
+      {% endif %}
+
+      <div class="receipt-footer">
+        Thank you for your business! 🔧
+      </div>
+    </div>
   </div>
 </body>
 </html>

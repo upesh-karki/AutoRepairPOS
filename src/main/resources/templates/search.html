@@ -3,25 +3,50 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vehicle Repair Tracker</title>
+  <title>AutoRepair POS</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+  <header class="topbar no-print">
+    <a href="/search" class="topbar-brand">
+      <div class="brand-icon">🔧</div>
+      AutoRepair POS
+    </a>
+    <nav class="topbar-nav">
+      <a href="/search" class="active">Search</a>
+    </nav>
+  </header>
+
   <div class="container">
     <div class="search-hero">
+      <div class="logo-mark">🔧</div>
       <h1>Vehicle Repair Tracker</h1>
-      <p class="subtitle muted">Enter 4-digit vehicle number to find or create a record.</p>
+      <p class="subtitle">Enter a vehicle number to look up or create a customer record.</p>
+
       {% if error %}
-      <div class="error">{{ error }}</div>
+      <div class="error" style="width:100%;max-width:420px;">⚠ {{ error }}</div>
       {% endif %}
+
       <div class="card">
         <form method="post" action="/search">
           <div class="form-group">
             <label for="vehicleNumber">Vehicle Number</label>
-            <input type="text" id="vehicleNumber" name="vehicleNumber" placeholder="e.g. 1234" value="{{ vehicleNumber }}" maxlength="10" autofocus>
+            <div class="input-icon-wrap">
+              <span class="input-icon">🔍</span>
+              <input type="text" id="vehicleNumber" name="vehicleNumber"
+                     placeholder="e.g. 1234"
+                     value="{{ vehicleNumber }}"
+                     maxlength="10" autofocus autocomplete="off">
+            </div>
           </div>
-          <button type="submit" class="btn btn-primary">Search</button>
+          <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">Search Vehicle</button>
         </form>
+      </div>
+
+      <div class="quick-links">
+        <span class="quick-link">🚗 4-digit number</span>
+        <span class="quick-link">📋 Creates record if new</span>
+        <span class="quick-link">🔒 Excel-backed storage</span>
       </div>
     </div>
   </div>
